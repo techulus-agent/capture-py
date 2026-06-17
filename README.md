@@ -172,6 +172,28 @@ async def main():
 asyncio.run(main())
 ```
 
+To create a session with a Chrome DevTools Protocol (CDP) connection, pass
+`cdp: True` when creating the browser session. The response includes a
+connection URL on the returned session object:
+
+```python
+async def main():
+    created = await client.sessions.create({
+        "maxTtlSeconds": 300,
+        "cdp": True
+    })
+    session = created["session"]
+    connect_url = session.get("connect_url") or session.get("connectUrl")
+
+    print(connect_url)
+
+    await client.sessions.close(session["id"])
+
+asyncio.run(main())
+```
+
+CDP sessions cannot be combined with `proxy` or `bypassBotDetection` options.
+
 ## Configuration Options
 
 ### Constructor Options

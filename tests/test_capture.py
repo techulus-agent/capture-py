@@ -222,6 +222,29 @@ async def test_sessions_create_uses_bearer_auth_and_json_body(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_sessions_create_accepts_cdp_option(monkeypatch):
+    requests = []
+
+    async def handler(request):
+        requests.append(await request.json())
+        return web.json_response(
+            {"success": True, "session": {"id": "sess_cdp", "connectUrl": "wss://example.test/cdp"}},
+            status=201,
+        )
+
+    runner, base_url = await start_test_server(handler)
+    try:
+        monkeypatch.setattr(Capture, "EDGE_URL", base_url)
+        client = Capture("user_123", "secret")
+        response = await client.sessions.create({"maxTtlSeconds": 300, "cdp": True})
+
+        assert response["session"]["connectUrl"] == "wss://example.test/cdp"
+        assert requests == [{"maxTtlSeconds": 300, "cdp": True}]
+    finally:
+        await runner.cleanup()
+
+
+@pytest.mark.asyncio
 async def test_sessions_get_close_and_action_requests(monkeypatch):
     requests = []
 
